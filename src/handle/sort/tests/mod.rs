@@ -3,7 +3,6 @@
 
 use crate::ClientAddress;
 use crate::{ClientData, MonitorData};
-use hyprland::data::{Workspace, WorkspaceBasic};
 use hyprland::shared::MonitorId;
 use random_color::RandomColor;
 use svg::node::element::{Group, Rectangle, Text, SVG};
@@ -156,32 +155,6 @@ pub fn create_svg(
 	svg::save(filename.clone(), &svg).unwrap_or_else(|_| panic!("unable to save svg {filename}"));
 }
 
-/// create a fake [[hyprland::data::Workspace]] instance
-#[cfg(test)]
-pub(crate) fn fake_workspace(name: &str, monitor: &str) -> Workspace {
-	serde_json::from_value(serde_json::json!({
-		"id": 1,
-		"name": name,
-		"monitor": monitor,
-		"monitorID": 0,
-		"windows": 0,
-		"hasfullscreen": false,
-		"lastwindow": "0x0",
-		"lastwindowtitle": "",
-		"ispersistent": false,
-		"tiledLayout": "dwindle"
-	}))
-	.expect("test workspace JSON must match the Workspace schema")
-}
-/// create a fake [[hyprland::data::WorkspaceBasic]] instance
-#[cfg(test)]
-pub(crate) fn fake_workspace_basic(name: &str) -> WorkspaceBasic {
-	serde_json::from_value(serde_json::json!({
-		"name": name
-	}))
-	.expect("test WorkspaceBasic JSON must match the schema")
-}
-
 /// (x, y, width, height, workspace, monitor) => <increment>: ClientData { x, y, width, height, workspace, monitor, address: ClientAddress::new(<increment>), focus_history_id: <increment>, class: "test".to_string(), title: "test".to_string(), floating: false, active: true, ws: fake_workspace }
 ///
 /// ```rust
@@ -206,7 +179,9 @@ macro_rules! client_vec {
         $(
             count += 1;
             let name: Option<_> = Some("test".to_string()) $(.or(Some($name)))?;
-            map.push((ClientAddress::from(Address::new(count)), ClientData {
+			let addr = ClientAddress::from(Address::new(count));
+            map.push((addr.clone(), ClientData {
+				address: addr,
                 x: $x,
                 y: $y,
                 width: $w,
@@ -219,7 +194,7 @@ macro_rules! client_vec {
                 floating: false,
                 enabled: true,
                 pid: 0,
-                ws: crate::handle::sort::tests::fake_workspace_basic(&name.expect(EXPECT_NAME)),
+                //ws: crate::handle::sort::tests::fake_workspace_basic(&name.expect(EXPECT_NAME)),
             }));
         )+
         map
@@ -257,7 +232,7 @@ macro_rules! monitor_map {
 	}};
 }
 
-/// (x, y, monitor) => <increment>: WorkspaceData { x, y, width: 0, height: 0, id: <increment>, name: "test", monitor, active: true, ws: fake_workspace }
+/// (x, y, monitor) => <increment>: WorkspaceData { x, y, width: 0, height: 0, name: "test", address: <increment>, monitor, active: true, special: false}
 ///
 /// ```rust
 /// let clients = workspace_map![
@@ -276,15 +251,17 @@ macro_rules! workspace_map {
 		$(
 			count += 1;
 			let (x, y, monitor) = $x;
-			map.push((WorkspaceAddress::from(Address::new(count)), WorkspaceData {
+			let addr = WorkspaceAddress::from(Address::new(count));
+			map.push((addr.clone(), WorkspaceData {
 				x,
 				y,
 				width: 0,
 				height: 0,
 				name: "test".to_string(),
+				address: addr,
 				monitor,
 				enabled: true,
-				ws: crate::handle::sort::tests::fake_workspace("test", &monitor.to_string()),
+				special: false,
 			}));
 		)+
 		map

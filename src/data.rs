@@ -1,7 +1,6 @@
 //! custom constants, data structures, traits and helper functions
 
-use hyprland::data::{Workspace, WorkspaceBasic, Workspaces};
-use hyprland::shared::{Address, HyprData, MonitorId};
+use hyprland::shared::{Address, MonitorId};
 
 /* CONST */
 
@@ -71,23 +70,25 @@ pub struct MonitorData {
 	pub enabled: bool,
 }
 
-/// internal represenation of a [`Workspace`]
+/// internal represenation of a [hyprland::data::Workspace]
 #[derive(Debug, Clone)]
 pub struct WorkspaceData {
 	pub name: String,
+	pub address: WorkspaceAddress,
 	pub x: i32,
 	pub y: i32,
 	pub width: u16,
 	pub height: u16,
 	pub monitor: MonitorId,
 	pub enabled: bool,
-	/// upstream workspace struct
-	pub ws: Workspace,
+	/// if this is a special workspace
+	pub special: bool,
 }
 
 /// internal represenation of a [hyprland::data::Client]
 #[derive(Debug, Clone)]
 pub struct ClientData {
+	pub address: ClientAddress,
 	pub x: i32,
 	pub y: i32,
 	pub width: i32,
@@ -100,8 +101,6 @@ pub struct ClientData {
 	pub floating: bool,
 	pub enabled: bool,
 	pub pid: i32,
-	/// upstream workspace struct
-	pub ws: WorkspaceBasic,
 }
 
 /// a data struct that holds all data we need from hyprland
@@ -132,15 +131,4 @@ impl FindByFirst<MonitorId, MonitorData> for Vec<(MonitorId, MonitorData)> {
 	fn find_by_first(&self, id: &MonitorId) -> Option<&MonitorData> {
 		self.iter().find(|(mid, _)| *mid == *id).map(|(_, md)| md)
 	}
-}
-
-/* FUNCTIONS */
-
-/// returns the equivalent [`Workspace`] to a [`WorkspaceBasic`] object
-pub fn get_ws(w: &WorkspaceBasic) -> Option<Workspace> {
-	let workspaces = Workspaces::get().ok()?;
-	workspaces
-		.iter()
-		.find(|ws| ws.address == w.address)
-		.cloned()
 }

@@ -1,7 +1,7 @@
 //! do the actual switching using `hyprctl`
 
-use crate::{get_ws, ADDR_EXPECT};
-use crate::{global, Active, FindByFirst, HyprlandData};
+use crate::ADDR_EXPECT;
+use crate::{global, Active, FindByFirst, HyprlandData, WorkspaceData};
 use crate::{ClientAddress, WorkspaceAddress};
 use anyhow::Context;
 use hyprland::data::Workspace;
@@ -25,13 +25,12 @@ pub fn switch_to_active(
 				.workspaces
 				.find_by_first(&data.workspace)
 				.context("Workspace data not found")?;
-			switch_workspace(
-				&get_ws(&data.ws).expect("Workspace not found"),
-				*global::DRY.get().expect("DRY not set"),
-			)
-			.with_context(|| {
-				format!("Failed to execute switch workspace with workspace_data {workspace_data:?}")
-			})?;
+			switch_workspace(workspace_data, *global::DRY.get().expect("DRY not set"))
+				.with_context(|| {
+					format!(
+						"Failed to execute switch workspace with workspace_data {workspace_data:?}"
+					)
+				})?;
 			switch_client(addr, *global::DRY.get().expect("DRY not set"))
 				.with_context(|| format!("Failed to execute with addr {addr:?}"))?;
 		}
@@ -40,7 +39,7 @@ pub fn switch_to_active(
 				.workspaces
 				.find_by_first(wid)
 				.context("Workspace data not found")?;
-			switch_workspace(&workspace_data.ws, *global::DRY.get().expect("DRY not set"))
+			switch_workspace(workspace_data, *global::DRY.get().expect("DRY not set"))
 				.with_context(|| {
 					format!(
 						"Failed to execute switch workspace with workspace_data {workspace_data:?}"
@@ -77,20 +76,21 @@ fn switch_monitor(monitor_id: &MonitorId, dry_run: bool) -> anyhow::Result<()> {
 	Ok(())
 }
 
-fn switch_workspace(next_workspace: &Workspace, dry_run: bool) -> anyhow::Result<()> {
+fn switch_workspace(next_workspace: &WorkspaceData, dry_run: bool) -> anyhow::Result<()> {
 	// check if already on workspace (if so, don't switch because it throws an error `Previous workspace doesn't exist`)
 	let current_workspace = Workspace::get_active();
 	if let Ok(workspace) = current_workspace {
-		if next_workspace.address == workspace.address {
-			debug!(
-				"Already on workspace {}",
-				next_workspace.address.as_ref().expect(ADDR_EXPECT)
-			);
+		let address: WorkspaceAddress = workspace
+			.address
+			.map(WorkspaceAddress::from)
+			.expect(ADDR_EXPECT);
+		if next_workspace.address == address {
+			debug!("Already on workspace {}", address);
 			return Ok(());
 		}
 	}
 
-	if next_workspace.is_special() {
+	if next_workspace.special {
 		toggle_special_workspace(&next_workspace.name, dry_run).with_context(|| {
 			format!(
 				"Failed to execute toggle workspace with name {}",
@@ -98,14 +98,10 @@ fn switch_workspace(next_workspace: &Workspace, dry_run: bool) -> anyhow::Result
 			)
 		})?;
 	} else {
-		switch_normal_workspace(
-			next_workspace.address.clone().expect(ADDR_EXPECT).into(),
-			dry_run,
-		)
-		.with_context(|| {
+		switch_normal_workspace(next_workspace.address.clone(), dry_run).with_context(|| {
 			format!(
 				"Failed to execute switch workspace with address {}",
-				next_workspace.address.as_ref().expect(ADDR_EXPECT)
+				next_workspace.address
 			)
 		})?;
 	}

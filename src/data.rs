@@ -34,10 +34,22 @@ impl Exit {
 /// > **Warning (unstable):** I am trying to upstream this datatype to [`hyprland`]
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct WorkspaceAddress(pub Address);
+impl WorkspaceAddress {
+	/// This creates a new address from a value that implements [ToString]
+	pub fn new<T: ToString>(string: T) -> Self {
+		Self(Address::new(string))
+	}
+}
 /// wrapper for [`Address`] when used for Clients
 /// > **Warning (unstable):** I am trying to upstream this datatype to [`hyprland`]
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct ClientAddress(pub Address);
+impl ClientAddress {
+	/// This creates a new address from a value that implements [ToString]
+	pub fn new<T: ToString>(string: T) -> Self {
+		Self(Address::new(string))
+	}
+}
 impl From<Address> for WorkspaceAddress {
 	fn from(a: Address) -> Self {
 		WorkspaceAddress(a)
@@ -130,5 +142,45 @@ impl FindByFirst<WorkspaceAddress, WorkspaceData> for Vec<(WorkspaceAddress, Wor
 impl FindByFirst<MonitorId, MonitorData> for Vec<(MonitorId, MonitorData)> {
 	fn find_by_first(&self, id: &MonitorId) -> Option<&MonitorData> {
 		self.iter().find(|(mid, _)| *mid == *id).map(|(_, md)| md)
+	}
+}
+
+#[cfg(test)]
+mod tests {
+	use super::*;
+
+	fn monitor(x: i32, connector: &str) -> MonitorData {
+		MonitorData {
+			x,
+			y: 0,
+			width: 1920,
+			height: 1080,
+			connector: connector.to_string(),
+			enabled: true,
+		}
+	}
+
+	#[test]
+	fn find_by_first_returns_the_data_of_the_matching_monitor() {
+		let monitors = vec![(0, monitor(0, "DP-1")), (1, monitor(1920, "HDMI-A-1"))];
+
+		let found = monitors.find_by_first(&1).expect("monitor 1 exists");
+
+		assert_eq!(found.connector, "HDMI-A-1");
+		assert_eq!(found.x, 1920);
+	}
+
+	#[test]
+	fn find_by_first_returns_none_for_an_unknown_monitor() {
+		let monitors = vec![(0, monitor(0, "DP-1"))];
+
+		assert!(monitors.find_by_first(&9).is_none());
+	}
+
+	#[test]
+	fn find_by_first_on_an_empty_list_returns_none() {
+		let monitors: Vec<(MonitorId, MonitorData)> = vec![];
+
+		assert!(monitors.find_by_first(&0).is_none());
 	}
 }

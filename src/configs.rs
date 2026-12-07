@@ -58,10 +58,3 @@ pub struct GuiConfig {
 	pub monitors: Option<Vec<String>>,
 	pub show_workspaces_on_all_monitors: bool,
 }
-
-#[derive(Debug, Default, Clone, Copy)]
-pub enum LaunchState {
-	#[default]
-	Default,
-	Launching,
-}

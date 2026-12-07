@@ -63,7 +63,7 @@ pub fn init_windows(
 				.child(&workspace_frame)
 				.build();
 			// special workspace
-			if workspace.ws.is_special() {
+			if workspace.special {
 				workspace_overlay.add_css_class("workspace_special");
 			}
 			workspace_overlay.add_controller(click_workspace(&share, wid.clone()));

@@ -66,8 +66,10 @@ pub fn collect_data(config: SimpleConfig) -> anyhow::Result<(HyprlandData, Optio
 				.iter()
 				.filter(|ws| ws.monitor_id == Some(*monitor_id))
 				.for_each(|workspace| {
+					let addr: WorkspaceAddress =
+						workspace.address.clone().expect(ADDR_EXPECT).into();
 					wd.push((
-						workspace.address.clone().expect(ADDR_EXPECT).into(),
+						addr.clone(),
 						WorkspaceData {
 							x: x_offset,
 							y: monitor_data.y,
@@ -76,7 +78,8 @@ pub fn collect_data(config: SimpleConfig) -> anyhow::Result<(HyprlandData, Optio
 							height: monitor_data.height,
 							width: monitor_data.width,
 							enabled: false, // gets updated later
-							ws: workspace.clone(),
+							special: workspace.is_special(),
+							address: addr,
 						},
 					));
 					x_offset += monitor_data.width as i32;
@@ -93,9 +96,11 @@ pub fn collect_data(config: SimpleConfig) -> anyhow::Result<(HyprlandData, Optio
 				.find_by_first(&client.workspace.address.clone().expect(ADDR_EXPECT).into())
 				.is_some()
 			{
+				let addr: ClientAddress = client.address.clone().into();
 				cd.push((
-					client.address.clone().into(),
+					addr.clone(),
 					ClientData {
+						address: addr,
 						x: client.at.0,
 						y: client.at.1,
 						width: client.size.0,
@@ -108,7 +113,6 @@ pub fn collect_data(config: SimpleConfig) -> anyhow::Result<(HyprlandData, Optio
 						floating: client.floating,
 						pid: client.pid,
 						enabled: false, // gets updated later
-						ws: client.workspace,
 					},
 				));
 			} else {

@@ -2,9 +2,8 @@
 
 use crate::client::daemon_running;
 use crate::daemon::handle_fns::{close, init, switch};
-use crate::data::Exit;
 use crate::envs::SYSTEMD_SERVICE;
-use crate::{get_socket_path_buff, global, toast, Share, Transfer, TransferType};
+use crate::{get_socket_path_buff, global, toast, Exit, Share, Transfer, TransferType};
 use anyhow::Context;
 use rand::RngExt;
 use std::env;

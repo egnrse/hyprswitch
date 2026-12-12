@@ -5,19 +5,14 @@
 use anyhow::Context;
 use async_channel::{Receiver, Sender};
 use hyprland::data::Version as HyprlandVersion;
-use hyprland::prelude::HyprData;
-use hyprland::shared::MonitorId;
+use hyprland::prelude::HyprData; // needed to get the hyprland version
 use semver::Version;
 use serde::{Deserialize, Serialize};
 use std::env::var;
-use std::fmt;
-use std::fmt::Display;
+use std::fmt::{Display, Formatter, Result};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use tracing::{info, trace, warn};
-
-pub use configs::*;
-pub use data::*;
 
 pub mod client;
 pub mod daemon;
@@ -26,11 +21,11 @@ pub mod handle;
 
 mod configs;
 mod data;
+mod types;
 
-/// minimum hyprland version which is supported
-///
-/// reason: changed id field to address for eg. clients
-const MIN_VERSION: Version = Version::new(0, 57, 0);
+pub use configs::*;
+pub use data::*;
+pub use types::*;
 
 /// global variables
 pub mod global {
@@ -41,27 +36,28 @@ pub mod global {
 	pub static OPEN: std::sync::OnceLock<std::sync::Mutex<bool>> = std::sync::OnceLock::new();
 }
 
-/// between what to switch
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub enum SwitchType {
-	Client,
-	Workspace,
-	Monitor,
-}
+/* CONST */
 
-/// when to close the gui
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub enum CloseType {
-	Default,
-	/// on release of the modifier key
-	ModKeyRelease,
-}
+/// minimum hyprland version which is supported
+///
+/// reason: changed id field to address for eg. clients
+const MIN_VERSION: Version = Version::new(0, 57, 0);
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub enum ReverseKey {
-	Mod(ModKey),
-	Key(String),
-}
+/// panic message for `.expect()` on the [hyprland::shared::Address] field of [`hyprland::data`] structures
+pub(crate) const ADDR_EXPECT: &str = "address should be available on hyprland >=0.57";
+
+/* TYPES */
+
+pub type Payload = (GUISend, UpdateCause);
+
+// shared ARC with Mutex and Notify for new_gui and update_gui
+pub type Share = Arc<(
+	Mutex<SharedData>,
+	Sender<Payload>,
+	Receiver<Option<Payload>>,
+)>;
+
+/* STRUCTS / ENUMS */
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum TransferType {
@@ -83,20 +79,6 @@ pub struct Transfer {
 	pub version: String,
 }
 
-#[derive(Debug)]
-pub struct Exec {
-	pub exec: Box<str>,
-	pub path: Option<Box<str>>,
-	pub terminal: bool,
-}
-
-#[derive(Debug)]
-pub enum Active {
-	Workspace(WorkspaceAddress),
-	Monitor(MonitorId),
-	Client(ClientAddress),
-}
-
 #[derive(Debug, Default)]
 pub struct SharedData {
 	pub simple_config: SimpleConfig,
@@ -104,35 +86,6 @@ pub struct SharedData {
 	pub gui_config: GuiConfig,
 	pub active: Option<Active>,
 	pub hypr_data: HyprlandData,
-}
-
-/// modifier keys
-#[derive(Clone, Debug, Serialize, Deserialize)]
-pub enum ModKey {
-	AltL,
-	AltR,
-	CtrlL,
-	CtrlR,
-	SuperL,
-	SuperR,
-	ShiftL,
-	ShiftR,
-}
-
-impl Display for ModKey {
-	fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-		match self {
-			// need SCREAMING_SNAKE_CASE
-			ModKey::SuperL => write!(f, "SUPER_L"),
-			ModKey::SuperR => write!(f, "SUPER_R"),
-			ModKey::AltL => write!(f, "ALT_L"),
-			ModKey::AltR => write!(f, "ALT_R"),
-			ModKey::CtrlL => write!(f, "CTRL_L"),
-			ModKey::CtrlR => write!(f, "CTRL_R"),
-			ModKey::ShiftL => write!(f, "SHIFT_L"),
-			ModKey::ShiftR => write!(f, "SHIFT_R"),
-		}
-	}
 }
 
 #[derive(Debug, Clone)]
@@ -149,9 +102,8 @@ pub enum UpdateCause {
 	GuiClick,
 	BackgroundThread(Option<u8>),
 }
-
 impl Display for UpdateCause {
-	fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+	fn fmt(&self, f: &mut Formatter) -> Result {
 		match self {
 			UpdateCause::Client(id) => write!(f, "id:{}", id),
 			UpdateCause::GuiClick => write!(f, "gc"),
@@ -162,14 +114,41 @@ impl Display for UpdateCause {
 		}
 	}
 }
-pub type Payload = (GUISend, UpdateCause);
 
-// shared ARC with Mutex and Notify for new_gui and update_gui
-pub type Share = Arc<(
-	Mutex<SharedData>,
-	Sender<Payload>,
-	Receiver<Option<Payload>>,
-)>;
+/* TRAITS */
+
+/// converts a failure into a logged warning and `None`
+///
+/// The original error is discarded after logging, so only use this where continuing without the value is acceptable.
+pub trait Warn<A> {
+	fn warn(self, msg: &str) -> Option<A>;
+}
+/// logs `msg` as a warning if the option is `None`
+impl<A> Warn<A> for Option<A> {
+	fn warn(self, msg: &str) -> Option<A> {
+		match self {
+			Some(o) => Some(o),
+			None => {
+				warn!("{}", msg);
+				None
+			}
+		}
+	}
+}
+/// logs `"{msg}: {error}"` as a warning if the result is `Err`
+impl<A, E: Display> Warn<A> for anyhow::Result<A, E> {
+	fn warn(self, msg: &str) -> Option<A> {
+		match self {
+			Ok(o) => Some(o),
+			Err(e) => {
+				warn!("{}: {}", msg, e);
+				None
+			}
+		}
+	}
+}
+
+/* FUNCTIONS */
 
 /// get the path to the socket for communication between the daemon and a client
 pub fn get_socket_path_buff() -> PathBuf {
@@ -183,33 +162,6 @@ pub fn get_socket_path_buff() -> PathBuf {
 
 	buf.push(envs::SOCKET_NAME.as_str());
 	buf
-}
-pub trait Warn<A> {
-	fn warn(self, msg: &str) -> Option<A>;
-}
-
-impl<A> Warn<A> for Option<A> {
-	fn warn(self, msg: &str) -> Option<A> {
-		match self {
-			Some(o) => Some(o),
-			None => {
-				warn!("{}", msg);
-				None
-			}
-		}
-	}
-}
-
-impl<A, E: Display> Warn<A> for Result<A, E> {
-	fn warn(self, msg: &str) -> Option<A> {
-		match self {
-			Ok(o) => Some(o),
-			Err(e) => {
-				warn!("{}: {}", msg, e);
-				None
-			}
-		}
-	}
 }
 
 /// send a notification

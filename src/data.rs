@@ -1,31 +1,16 @@
-//! custom constants, data structures, traits and helper functions
+//! abstractions for hyprland things
 
 use hyprland::shared::{Address, MonitorId};
+use std::fmt::{Display, Formatter, Result};
 
-/* CONST */
-
-/// panic message for `.expect()` on the [`Address`] field of [`hyprland::data`] structures
-pub const ADDR_EXPECT: &str = "address should be available on hyprland >=0.57";
-
-/// exit codes
+/// a currently active Workspace/Monitor/Client
 ///
-/// the systemd service restarts silently, when hyprswitch exits with code 100-110
-pub enum Exit {
-	/// successful execution
-	Ok = 0,
-	/// general error
-	Error = 1,
-	/// invalid input arguments
-	InvalidArgs = 2,
-
-	/// version mismatch between a client and the daemon
-	VersionMismatch = 100,
-}
-impl Exit {
-	/// exit the program
-	pub fn exit(self) -> ! {
-		std::process::exit(self as i32)
-	}
+/// sometimes depending on [`SwitchType`](crate::SwitchType)
+#[derive(Debug)]
+pub enum Active {
+	Workspace(WorkspaceAddress),
+	Monitor(MonitorId),
+	Client(ClientAddress),
 }
 
 /* STRUCTS */
@@ -48,13 +33,13 @@ impl From<Address> for ClientAddress {
 		ClientAddress(a)
 	}
 }
-impl std::fmt::Display for WorkspaceAddress {
-	fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl Display for WorkspaceAddress {
+	fn fmt(&self, f: &mut Formatter<'_>) -> Result {
 		write!(f, "{}", self.0)
 	}
 }
-impl std::fmt::Display for ClientAddress {
-	fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl Display for ClientAddress {
+	fn fmt(&self, f: &mut Formatter<'_>) -> Result {
 		write!(f, "{}", self.0)
 	}
 }

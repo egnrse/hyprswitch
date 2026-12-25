@@ -19,7 +19,7 @@ async-channel = { version = "2.5", features = ["std"], default-features = false 
 bincode = "1.0"
 clap = { version = "4.6", features = ["derive"] }
 lazy_static = { version = "1.5" }
-notify-rust = { version = "4.11", features = ["zbus", "serde"], default-features = true }
+notify-rust = "4.11"
 rand = "0.10"
 regex = "1.13"
 semver = "1.0"
@@ -30,7 +30,7 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["std", "fmt", "env-filter", "ansi"], default-features = false }
 
 gtk4 = { version = "0.11", default-features = false, features = ["v4_6"] }
-gtk4-layer-shell = { version = "0.8" }
+gtk4-layer-shell = { version = "0.9" }
 
 [dev-dependencies]
 random_color = { version = "1.0", default-features = false }

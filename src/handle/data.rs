@@ -173,17 +173,14 @@ pub fn collect_data(config: SimpleConfig) -> anyhow::Result<(HyprlandData, Optio
 
 	let active = Client::get_active()?;
 	let active: Option<(String, WorkspaceAddress, MonitorId, ClientAddress)> =
-		active.as_ref().map_or_else(
-			|| None,
-			|a| {
-				Some((
-					a.class.clone(),
-					a.workspace.address.clone().expect(ADDR_EXPECT).into(),
-					a.monitor.unwrap_or(-1),
-					a.address.clone().into(),
-				))
-			},
-		);
+		active.as_ref().map(|a| {
+			(
+				a.class.clone(),
+				a.workspace.address.clone().expect(ADDR_EXPECT).into(),
+				a.monitor.unwrap_or(-1),
+				a.address.clone().into(),
+			)
+		});
 
 	trace!("active: {:?}", active);
 

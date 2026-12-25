@@ -19,12 +19,13 @@ pub fn is_sorted(data: &[(ClientAddress, ClientData)]) -> bool {
 			.to_string()
 			.trim_start_matches("0x")
 			.parse::<u16>()
-			.unwrap() < l[1]
-			.0
-			.to_string()
-			.trim_start_matches("0x")
-			.parse::<u16>()
 			.unwrap()
+			< l[1]
+				.0
+				.to_string()
+				.trim_start_matches("0x")
+				.parse::<u16>()
+				.unwrap()
 	})
 }
 
@@ -287,10 +288,11 @@ macro_rules! function {
 
 		// Find and cut the rest of the path
 		&(filename
-			+ "/" + match &name[..name.len() - 3].rfind(':') {
-			Some(pos) => &name[pos + 1..name.len() - 3],
-			None => &name[..name.len() - 3],
-		})
+			+ "/"
+			+ match &name[..name.len() - 3].rfind(':') {
+				Some(pos) => &name[pos + 1..name.len() - 3],
+				None => &name[..name.len() - 3],
+			})
 	}};
 }
 

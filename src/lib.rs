@@ -169,6 +169,9 @@ pub fn get_socket_path_buff() -> PathBuf {
 /// can be disabled with the env option `DISABLE_TOASTS`
 pub fn toast(_body: &str) {
 	if !*envs::DISABLE_TOASTS {
+		// fix clippy
+		#[cfg(debug_assertions)]
+		use notify_rust as _;
 		#[cfg(not(debug_assertions))]
 		let _ = notify_rust::Notification::new()
 			.summary(&format!(

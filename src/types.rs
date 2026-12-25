@@ -9,7 +9,8 @@ use std::fmt::{Display, Formatter, Result};
 
 /// exit codes
 ///
-/// the systemd service restarts silently, when hyprswitch exits with codes 100-110
+/// - the systemd service restarts silently, when hyprswitch exits with codes 100-110
+/// - 128+signal is used by the damon when exiting on a signal, see [crate::daemon::install_handlers]
 pub enum Exit {
 	/// successful execution
 	Ok = 0,

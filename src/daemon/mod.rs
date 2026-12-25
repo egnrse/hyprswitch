@@ -6,16 +6,20 @@ use gtk4::glib::clone;
 use std::sync::{Arc, Mutex};
 use tracing::{debug, span, Level};
 
+pub use cleanup::{cleanup, install_handlers};
 pub use submap::deactivate_submap;
 
 pub mod gui;
 
+mod cleanup;
 mod handle_client;
 mod handle_fns;
 mod submap;
 
 /// initialize the daemon process
 pub fn start_daemon(init_config: InitConfig) -> anyhow::Result<()> {
+	let _guard = cleanup::CleanupGuard;
+
 	// we don't have any config here, so we just create a default one with no filtering (but fill the monitors as they are needed for gtk)
 	// create arc to send to threads containing the config the daemon was initialized with and the data (clients, etc.)
 	let (sender, receiver) = async_channel::bounded::<Payload>(1);

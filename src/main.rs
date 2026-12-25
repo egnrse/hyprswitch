@@ -59,12 +59,11 @@ fn main() -> anyhow::Result<()> {
 	match cli.command {
 		cli::Command::Init { init_opts } => {
 			info!("Starting daemon");
+			let _unused =
+				hyprswitch::daemon::install_handlers().context("Failed to install handlers");
 			let init_config = InitConfig::from(init_opts);
-			hyprswitch::daemon::start_daemon(init_config)
-				.context("Failed to run daemon")
-				.inspect_err(|_| {
-					hyprswitch::daemon::deactivate_submap();
-				})?;
+			let _unused =
+				hyprswitch::daemon::start_daemon(init_config).context("Failed to run daemon");
 		}
 		cli::Command::Close { kill } => {
 			// client::send_version_check_command()

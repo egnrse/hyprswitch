@@ -1,3 +1,10 @@
+# WE MOVED TO: https://codeberg.org/egnrse/hyprswitch
+[See details](https://GiveUpGitHub.org)
+
+
+-----
+-----
+
 # hyprswitch (fork)
 
 <!--
